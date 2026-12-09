@@ -1,0 +1,103 @@
+{
+  "name": "Share each new blog post on LinkedIn with a tagged lcrs.fr short link",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Article → short link → social post\nShares each new blog post on LinkedIn with a tagged lcrs.fr short link, so its clicks show up in lcrs.fr by channel and campaign.\n\n### Set up\n1. **New Feed Item**: the RSS or Atom feed of your blog.\n2. **Create Short Link**: lcrs.fr API credential (lcrs.fr → your workspace → Integrations → n8n → Create a key for n8n). Adjust the UTM fields and the tag if you like.\n3. **Share on LinkedIn**: LinkedIn credential and the person (or organization) who posts.\n4. Activate the workflow.\n\nThe post ID is the dedupe key: a post read twice keeps one short link.",
+        "height": 400,
+        "width": 440,
+        "color": 4
+      },
+      "id": "dedd6d4f-06a7-4404-838d-285c94be9fd1",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-120, -280]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "feedUrl": "https://example.com/feed.xml"
+      },
+      "id": "d29da11e-902c-4e48-85c1-2b804a186b00",
+      "name": "New Feed Item",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [0, 200]
+    },
+    {
+      "parameters": {
+        "resource": "link",
+        "operation": "create",
+        "destinationUrl": "={{ $json.link }}",
+        "additionalFields": {
+          "title": "={{ $json.title }}",
+          "tags": "channel=linkedin",
+          "utmSource": "linkedin",
+          "utmMedium": "social",
+          "utmCampaign": "blog",
+          "dedupeKey": "={{ $json.guid || $json.link }}"
+        }
+      },
+      "id": "1321e8cc-e6a6-4231-88da-b8190f938aa9",
+      "name": "Create Short Link",
+      "type": "n8n-nodes-lcrs.lcrs",
+      "typeVersion": 1,
+      "position": [240, 200]
+    },
+    {
+      "parameters": {
+        "postAs": "person",
+        "person": "",
+        "text": "={{ $('New Feed Item').item.json.title }}\n\n{{ $json.short_url }}",
+        "shareMediaCategory": "ARTICLE",
+        "additionalFields": {
+          "originalUrl": "={{ $json.short_url }}",
+          "title": "={{ $('New Feed Item').item.json.title }}"
+        }
+      },
+      "id": "6b5f3827-0a11-494a-885c-684f78a9db94",
+      "name": "Share on LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [480, 200]
+    }
+  ],
+  "connections": {
+    "New Feed Item": {
+      "main": [
+        [
+          {
+            "node": "Create Short Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Short Link": {
+      "main": [
+        [
+          {
+            "node": "Share on LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

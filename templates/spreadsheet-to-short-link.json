@@ -1,0 +1,147 @@
+{
+  "name": "Create a short link for each new Google Sheets row with lcrs.fr",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Spreadsheet → short link\nCreates an lcrs.fr short link for each new Google Sheets row and writes it back to the row.\n\n### Set up\n1. Sheet with a header row: `url`, `title` (optional) and an empty `short_url` column.\n2. **New Row** and **Write Short Link to Row**: Google Sheets credential, then pick the same spreadsheet and sheet.\n3. **Create Short Link**: lcrs.fr API credential (lcrs.fr → your workspace → Integrations → n8n → Create a key for n8n).\n4. Activate the workflow.\n\nRunning a row again returns the same short link (`replayed`), never a duplicate.",
+        "height": 380,
+        "width": 420,
+        "color": 4
+      },
+      "id": "fb5ebe6b-c398-45e3-a679-a4123599eb96",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-120, -260]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "e29f5d8b-c18b-43a4-8064-d4ed924fa34a",
+      "name": "New Row",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [0, 200]
+    },
+    {
+      "parameters": {
+        "resource": "link",
+        "operation": "create",
+        "destinationUrl": "={{ $json.url }}",
+        "additionalFields": {
+          "title": "={{ $json.title }}",
+          "tags": "source=google-sheets"
+        }
+      },
+      "id": "9bf1ea66-9000-4d08-8090-02be47561278",
+      "name": "Create Short Link",
+      "type": "n8n-nodes-lcrs.lcrs",
+      "typeVersion": 1,
+      "position": [240, 200]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('New Row').item.json.row_number }}",
+            "short_url": "={{ $json.short_url }}"
+          },
+          "matchingColumns": ["row_number"],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "short_url",
+              "displayName": "short_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "fcd87d61-3a4d-4157-9f94-66fd9db135e7",
+      "name": "Write Short Link to Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [480, 200]
+    }
+  ],
+  "connections": {
+    "New Row": {
+      "main": [
+        [
+          {
+            "node": "Create Short Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Short Link": {
+      "main": [
+        [
+          {
+            "node": "Write Short Link to Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

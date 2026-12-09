@@ -1,0 +1,59 @@
+# Miroir public lcrs-fr/n8n-nodes-lcrs (015, T068, research R17) : publication sur npm avec
+# provenance, exigée par n8n depuis le 2026-05-01 pour les nœuds vérifiés, à chaque étiquette de
+# version (1.0.0, 1.1.0…). Repris du gabarit de `@n8n/node-cli` 1.4.3 (`n8n-node new`,
+# templates/shared/default/.github/workflows/publish.yml), commentaires traduits.
+#
+# Étiquette poussée par `integrations/n8n/mirror.sh --tag` depuis le dépôt de lcrs.fr (jamais
+# `npm run release` sur un poste : release-it commiterait dans le miroir, dont les commits doivent
+# rester les instantanés de mirror.sh). Voir RELEASING.md.
+#
+# Authentification npm :
+# - option A, recommandée : éditeur de confiance (Trusted Publisher, OIDC) déclaré sur npmjs.com
+#   pour n8n-nodes-lcrs : propriétaire `lcrs-fr`, dépôt `n8n-nodes-lcrs`, flux `publish.yml`, sans
+#   environnement ; aucun secret NPM_TOKEN dans le miroir. L'échange OIDC exige npm 11.5.1 ou
+#   plus : d'où Node `lts/*` (npm 11) comme le gabarit, et non Node 22 (npm 10) ;
+# - option B, à défaut : jeton granulaire npm limité au paquet, secret `NPM_TOKEN` du miroir.
+# La provenance est signée par l'OIDC de GitHub dans les deux cas (`id-token: write`).
+#
+# En CI, `npm run release` (`n8n-node release`) lance le lint, la construction (`npm run build`,
+# sans LCRS_API_BASE : le paquet vise https://lcrs.fr/api/v1) puis `npm publish` avec
+# NPM_CONFIG_PROVENANCE=true.
+name: Publish
+
+on:
+  push:
+    tags:
+      # 0.1.0, 1.2.3, 2.0.0-rc.1… : étiquettes sans « v », celles de mirror.sh.
+      - '*.*.*'
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+
+    permissions:
+      # Jeton OIDC de l'attestation de provenance npm.
+      id-token: write
+      # Réduit au minimum (lecture) pour la publication.
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Release
+        # Option A (OIDC) : NPM_TOKEN absent, la ligne du jeton est sautée.
+        # Option B (jeton) : NPM_TOKEN écrit dans la configuration npm avant la publication.
+        run: |
+          [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          npm run release
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

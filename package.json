@@ -1,0 +1,59 @@
+{
+	"name": "n8n-nodes-lcrs",
+	"version": "1.0.0",
+	"description": "n8n community nodes for lcrs.fr: create, find, update and delete short links with tags, UTM parameters and custom domains, read their stats and QR codes, and start workflows on link events.",
+	"license": "MIT",
+	"homepage": "https://lcrs.fr/integrations/n8n",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"lcrs",
+		"url-shortener",
+		"short-links"
+	],
+	"author": {
+		"name": "lcrs.fr",
+		"email": "support@lcrs.fr"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/lcrs-fr/n8n-nodes-lcrs.git"
+	},
+	"scripts": {
+		"build": "n8n-node build && node scripts/set-api-base.mjs",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "vitest run",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/LcrsApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/Lcrs/Lcrs.node.js",
+			"dist/nodes/LcrsTrigger/LcrsTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.4.3",
+		"@types/luxon": "3.7.1",
+		"eslint": "9.32.0",
+		"luxon": "3.7.2",
+		"prettier": "3.6.2",
+		"release-it": "^21.1.0",
+		"typescript": "5.9.2",
+		"vitest": "5.1.2"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}
