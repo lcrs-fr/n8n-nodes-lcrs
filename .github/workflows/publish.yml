@@ -15,6 +15,9 @@
 # - option B, à défaut : jeton granulaire npm limité au paquet, secret `NPM_TOKEN` du miroir.
 # La provenance est signée par l'OIDC de GitHub dans les deux cas (`id-token: write`).
 #
+# Accès public déclaré dans package.json (`publishConfig.access`) : npm refuse la provenance d'un
+# nouveau paquet sans lui (EUSAGE, premier essai du 2026-12-09).
+#
 # En CI, `npm run release` (`n8n-node release`) lance le lint, la construction (`npm run build`,
 # sans LCRS_API_BASE : le paquet vise https://lcrs.fr/api/v1) puis `npm publish` avec
 # NPM_CONFIG_PROVENANCE=true.
@@ -52,8 +55,12 @@ jobs:
       - name: Release
         # Option A (OIDC) : NPM_TOKEN absent, la ligne du jeton est sautée.
         # Option B (jeton) : NPM_TOKEN écrit dans la configuration npm avant la publication.
+        # `if` et non `[ … ] &&` : GitHub lance le script avec `bash -e`, qui arrêterait l'étape
+        # sur le test faux quand NPM_TOKEN est absent (option A).
         run: |
-          [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          if [ -n "$NPM_TOKEN" ]; then
+            npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          fi
           npm run release
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
