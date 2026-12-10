@@ -3,26 +3,90 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Spreadsheet → short link\nCreates an lcrs.fr short link for each new Google Sheets row and writes it back to the row.\n\n### Set up\n1. Sheet with a header row: `url`, `title` (optional) and an empty `short_url` column.\n2. **New Row** and **Write Short Link to Row**: Google Sheets credential, then pick the same spreadsheet and sheet.\n3. **Create Short Link**: lcrs.fr API credential (lcrs.fr → your workspace → Integrations → n8n → Create a key for n8n).\n4. Activate the workflow.\n\nRunning a row again returns the same short link (`replayed`), never a duplicate.",
-        "height": 380,
-        "width": 420,
-        "color": 4
+        "content": "## Create a short link for each new Google Sheets row\n\n### How it works\nEvery row of a Google Sheet gets its own lcrs.fr short link. Add a row with a long URL and, if you like, a title: within a minute the workflow creates the short link, writes it in the `short_url` column of the same row and sets `status`.\n\nEach minute the workflow reads the sheet and handles the rows that have a URL but no `short_url` and no `status`. When the URL already has a short link in your lcrs.fr workspace, you get that link back instead of a duplicate (`status` = `existing`). When lcrs.fr refuses a URL (invalid address, plan limit), the row gets `status` = `error` with the execution number, and the other rows go on. Clear the `status` of a row to try it again.\n\n### Setup\n1. Install the community node `n8n-nodes-lcrs` (tested with 1.0.2 on n8n 3.4.4, see https://github.com/lcrs-fr/n8n-nodes-lcrs#installation). Until n8n verifies it, a self-hosted n8n needs `N8N_UNVERIFIED_PACKAGES_ENABLED=true`.\n2. Create a sheet with the header row `url`, `title`, `short_url`, `status`.\n3. In lcrs.fr, create a key under Integrations › n8n and add it as an lcrs.fr API credential in **Create short link**.\n4. In **Read sheet rows**, connect Google Sheets and pick your sheet. The two write nodes use the same sheet: only select your Google Sheets credential in them.\n5. Add a test row, check the result, then publish the workflow.\n\n### Customization\nChange the tags or set a UTM campaign in **Settings**. A slug, a custom domain or an expiry date can be added in **Create short link**. For a sheet of several thousand rows, run **Every minute** less often.\n\n![Workflow: read the sheet, create the lcrs.fr short link, write the link or the error to the row](https://raw.githubusercontent.com/lcrs-fr/n8n-nodes-lcrs/main/templates/spreadsheet-to-short-link.png)",
+        "height": 900,
+        "width": 500
       },
       "id": "fb5ebe6b-c398-45e3-a679-a4123599eb96",
-      "name": "Sticky Note",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-120, -260]
+      "position": [
+        -740,
+        -80
+      ]
     },
     {
       "parameters": {
-        "pollTimes": {
-          "item": [
+        "content": "## Pick up rows to shorten\nEvery minute the workflow reads the sheet. **Settings** holds the values you may change. Rows without a URL, with a short link or with a status stop at **Row needs a link?**",
+        "height": 340,
+        "width": 820,
+        "color": 7
+      },
+      "id": "3c0f8a52-6d1e-4b7a-9e21-5f4a8c2d7b10",
+      "name": "Section: pick up rows to shorten",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Create the short link\nReturns the link the URL already has, if any. An error goes to the second output and the next rows go on.",
+        "height": 340,
+        "width": 260,
+        "color": 7
+      },
+      "id": "7a2d4e91-0b3c-4f58-a6d7-2e9b1c8f4a03",
+      "name": "Section: create the short link",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Write the result\nWrites to the sheet read at the start. Success: `short_url` and `status` (`created` or `existing`). Error: `status` with the execution number; open that execution to read the lcrs.fr message.",
+        "height": 460,
+        "width": 300,
+        "color": 7
+      },
+      "id": "c5e81b07-94f2-4d6a-8b3e-1a7d0f2c9e56",
+      "name": "Section: write the result",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        900,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
             {
-              "mode": "everyMinute"
+              "field": "minutes",
+              "minutesInterval": 1
             }
           ]
-        },
+        }
+      },
+      "id": "e29f5d8b-c18b-43a4-8064-d4ed924fa34a",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
         "documentId": {
           "__rl": true,
           "value": "",
@@ -33,51 +97,148 @@
           "value": "",
           "mode": "list"
         },
-        "event": "rowAdded",
+        "filtersUI": {},
+        "combineFilters": "AND",
         "options": {}
       },
-      "id": "e29f5d8b-c18b-43a4-8064-d4ed924fa34a",
-      "name": "New Row",
-      "type": "n8n-nodes-base.googleSheetsTrigger",
-      "typeVersion": 1,
-      "position": [0, 200]
+      "id": "6a1c3e5f-7b9d-4f2a-8c4e-0b2d4f6a8c1e",
+      "name": "Read sheet rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        40,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d7c3b2a-5e4f-4a1b-9c8d-6e5f4a3b2c1d",
+              "name": "link_tags",
+              "value": "source=google-sheets",
+              "type": "string"
+            },
+            {
+              "id": "1e8d4c3b-6f5a-4b2c-8d9e-7f6a5b4c3d2e",
+              "name": "utm_campaign",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "5b9e2f14-8c7d-4e3a-b6f1-0a2d3c4e5f67",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8f1a2b3c-4d5e-4f6a-9b7c-0d1e2f3a4b5c",
+              "leftValue": "={{ String($json.url ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "9a2b3c4d-5e6f-4a7b-8c9d-1e2f3a4b5c6d",
+              "leftValue": "={{ String($json.short_url ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "ab3c4d5e-6f7a-4b8c-9d0e-2f3a4b5c6d7e",
+              "leftValue": "={{ String($json.status ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2c4e6a8b-1d3f-4b5a-9c7e-8f0a2b4c6d8e",
+      "name": "Row needs a link?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        240
+      ]
     },
     {
       "parameters": {
         "resource": "link",
         "operation": "create",
-        "destinationUrl": "={{ $json.url }}",
+        "destinationUrl": "={{ String($json.url).trim() }}",
         "additionalFields": {
+          "returnExisting": true,
+          "tags": "={{ $json.link_tags }}",
           "title": "={{ $json.title }}",
-          "tags": "source=google-sheets"
+          "utmCampaign": "={{ $json.utm_campaign }}"
         }
       },
       "id": "9bf1ea66-9000-4d08-8090-02be47561278",
-      "name": "Create Short Link",
+      "name": "Create short link",
       "type": "n8n-nodes-lcrs.lcrs",
       "typeVersion": 1,
-      "position": [240, 200]
+      "position": [
+        700,
+        240
+      ],
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
         "operation": "update",
         "documentId": {
           "__rl": true,
-          "value": "",
-          "mode": "list"
+          "value": "={{ $('Read sheet rows').params.documentId.value }}",
+          "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": "",
+          "value": "={{ $('Read sheet rows').params.sheetName.value }}",
           "mode": "list"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "row_number": "={{ $('New Row').item.json.row_number }}",
-            "short_url": "={{ $json.short_url }}"
+            "row_number": "={{ $('Row needs a link?').item.json.row_number }}",
+            "short_url": "={{ $json.short_url }}",
+            "status": "={{ $json.created === false || $json.replayed ? 'existing' : 'created' }}"
           },
-          "matchingColumns": ["row_number"],
+          "matchingColumns": [
+            "row_number"
+          ],
           "schema": [
             {
               "id": "row_number",
@@ -99,6 +260,16 @@
               "type": "string",
               "canBeUsedToMatch": true,
               "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
             }
           ],
           "attemptToConvertTypes": false,
@@ -107,29 +278,132 @@
         "options": {}
       },
       "id": "fcd87d61-3a4d-4157-9f94-66fd9db135e7",
-      "name": "Write Short Link to Row",
+      "name": "Write short link to row",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [480, 200]
+      "position": [
+        960,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Read sheet rows').params.documentId.value }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Read sheet rows').params.sheetName.value }}",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Row needs a link?').item.json.row_number }}",
+            "status": "={{ 'error (execution ' + $execution.id + ')' }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4d6f8b0a-2e4c-4a6b-8d0f-1b3d5f7a9c2e",
+      "name": "Write error to row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        340
+      ]
     }
   ],
   "connections": {
-    "New Row": {
+    "Settings": {
       "main": [
         [
           {
-            "node": "Create Short Link",
+            "node": "Row needs a link?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Create Short Link": {
+    "Row needs a link?": {
       "main": [
         [
           {
-            "node": "Write Short Link to Row",
+            "node": "Create short link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Create short link": {
+      "main": [
+        [
+          {
+            "node": "Write short link to row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write error to row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Read sheet rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read sheet rows": {
+      "main": [
+        [
+          {
+            "node": "Settings",
             "type": "main",
             "index": 0
           }

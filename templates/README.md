@@ -7,7 +7,7 @@ creator account of lcrs.fr.
 
 | File | Template | Nodes |
 |---|---|---|
-| [`spreadsheet-to-short-link.json`](spreadsheet-to-short-link.json) | Spreadsheet → short link | Google Sheets Trigger (row added) → lcrs.fr Create → Google Sheets Update Row |
+| [`spreadsheet-to-short-link.json`](spreadsheet-to-short-link.json) | Spreadsheet → short link | Schedule (every minute) → Google Sheets Get Rows → Settings → If (row needs a link) → lcrs.fr Create (existing link returned, error output) → Google Sheets Update Row (link or error) |
 | [`article-to-social-post.json`](article-to-social-post.json) | Article → short link → social post | RSS Feed Trigger → lcrs.fr Create (UTM, tag, dedupe key) → LinkedIn Create Post |
 | [`destination-down-alert.json`](destination-down-alert.json) | Destination down → team alert | lcrs.fr Trigger (Destination Down) → Slack Send Message |
 
@@ -17,13 +17,24 @@ Each workflow carries a sticky note with its setup steps and no stored credentia
 
 **Create a short link for each new Google Sheets row with lcrs.fr**
 
-Create a short link for each new Google Sheets row and write it back to the row. Add a row with a
-URL (and an optional title) to your sheet: the workflow creates the lcrs.fr short link, with a
-`source=google-sheets` tag, and writes it in the `short_url` column of the same row. Running a row
-again returns the same short link instead of a duplicate.
+Create a short link for each new Google Sheets row and write it back to the row. Every minute, the
+workflow reads the sheet (**Get Rows**, which gives the `row_number` of each row) and handles the
+rows that have a URL but no `short_url` and no `status`: it creates the lcrs.fr short link, with the
+tags and the UTM campaign of its **Settings** node, and writes it in the `short_url` column of the
+same row, with `created` or `existing` in the `status` column.
 
-Set up: a sheet with a header row `url`, `title` and `short_url`; a Google Sheets credential; an
-lcrs.fr API credential (lcrs.fr → your workspace → Integrations › n8n › Create a key for n8n).
+A URL that already has a link in the workspace gets that link back (**Return Existing Link if
+Found**). When lcrs.fr refuses a URL, the error output of the node writes `error (execution <id>)`
+in `status` and the other rows go on; clearing the `status` of a row tries it again. The Google
+Sheets trigger (**Row Added**) was left aside: in n8n 3.4.4 it gives no row number and skips the
+rows present at its first poll.
+
+Set up: a sheet with a header row `url`, `title`, `short_url` and `status`; a Google Sheets
+credential (the sheet is picked once, in **Read sheet rows**); an lcrs.fr API credential (lcrs.fr →
+your workspace → Integrations › n8n › Create a key for n8n). Tested on 2026-12-10 with a real Google
+Sheet on n8n 3.4.4 and n8n-nodes-lcrs 1.0.2: new link, existing link, refused URL and retry, row
+already filled. Image of the workflow for the template library:
+[`spreadsheet-to-short-link.png`](spreadsheet-to-short-link.png).
 
 ## Article → short link → social post
 
