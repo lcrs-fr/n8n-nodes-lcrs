@@ -20,7 +20,9 @@ to this mirror, whose commits must stay the snapshots pushed by `mirror.sh`.
    A trusted publisher is set on an existing package: if npm refuses it before the first version,
    publish `1.0.0` through the same workflow with a short-lived granular token with publish rights, stored
    as the `NPM_TOKEN` secret of the mirror, then add the trusted publisher and delete both the
-   secret and the token.
+   secret and the token. Done on 2026-12-09: the token had to bypass 2FA (otherwise `EOTP`), and
+   npm staged the version (placeholder `0.0.0-stage`, then "validating") until a maintainer
+   approved it on npmjs.com with 2FA. Releases now go through the trusted publisher only.
 3. n8n Creator Portal account for lcrs.fr (for the verification request and the templates).
 
 ## Each release
@@ -40,8 +42,11 @@ In the lcrs.fr repository:
 5. Check the published package:
 
    ```sh
-   npx @n8n/scan-community-package n8n-nodes-lcrs
+   docker run --rm -e HOME=/tmp/h node:22 sh -c 'mkdir -p /tmp/h && cd /tmp/h && npx -y @n8n/scan-community-package n8n-nodes-lcrs'
    ```
+
+   The scanner builds native modules: use the full `node:22` image (with `-slim`, or a Node
+   without build tools, `npx` exits with code 1 and no message).
 
    The scanner must pass (no runtime dependency, no access to the environment or the file system,
    English only), and npm must show the provenance of the release.

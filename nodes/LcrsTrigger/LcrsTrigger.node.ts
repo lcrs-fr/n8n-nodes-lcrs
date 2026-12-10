@@ -153,7 +153,7 @@ export class LcrsTrigger implements INodeType {
 					},
 				},
 				default: 1000,
-				description: 'Number of clicks (1 to 100,000,000) that triggers the scenario',
+				description: 'Number of clicks (1 to 100,000,000) that triggers the workflow',
 			},
 			{
 				displayName: 'Use Sample Event',

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- lcrs.fr Trigger: the Threshold field now says "workflow" instead of "scenario".
+
 ## 1.0.0
 
 - Link → Create (Create Short Link): tags, UTM parameters, domain, expiry, dedupe key, and
