@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- lcrs.fr Trigger: Use Sample Event moves into the new Options collection. Workflows that used
+  it must set it again under Options.
+
 ## 1.0.1
 
 - lcrs.fr Trigger: the Threshold field now says "workflow" instead of "scenario".

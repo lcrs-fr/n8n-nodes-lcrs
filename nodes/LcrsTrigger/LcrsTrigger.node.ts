@@ -17,7 +17,8 @@
 // `live` pour le workflow actif) : l'écoute d'un test ne supprime jamais l'abonnement du workflow
 // actif. Option « Use Sample Event » : pendant l'écoute d'un test, lcrs.fr envoie aussitôt un
 // `webhook.test` signé (`POST /webhooks/{id}/test-events`), et sa réception rend les exemples de
-// `GET /webhook-samples` (R9) au lieu d'attendre un événement réel.
+// `GET /webhook-samples` (R9) au lieu d'attendre un événement réel. Rangée dans la collection
+// « Options » depuis la 1.0.2 (règle `non-required-fields-in-collection` du scanner de n8n).
 import {
 	NodeConnectionTypes,
 	type IDataObject,
@@ -95,6 +96,12 @@ async function unsubscribe(this: IHookFunctions, id: string): Promise<void> {
 	}
 }
 
+/** Option « Use Sample Event » de la collection « Options » (fausse si absente). */
+function useSampleEvent(this: IHookFunctions | IWebhookFunctions): boolean {
+	const options = this.getNodeParameter('options', {}) as IDataObject;
+	return options.useSampleEvent === true;
+}
+
 export class LcrsTrigger implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'lcrs.fr Trigger',
@@ -156,12 +163,21 @@ export class LcrsTrigger implements INodeType {
 				description: 'Number of clicks (1 to 100,000,000) that triggers the workflow',
 			},
 			{
-				displayName: 'Use Sample Event',
-				name: 'useSampleEvent',
-				type: 'boolean',
-				default: false,
-				description:
-					'Whether listening for a test event returns sample events from lcrs.fr (your latest matching links, or a fictitious one) right away instead of waiting for a real event',
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				options: [
+					{
+						displayName: 'Use Sample Event',
+						name: 'useSampleEvent',
+						type: 'boolean',
+						default: false,
+						description:
+							'Whether listening for a test event returns sample events from lcrs.fr (your latest matching links, or a fictitious one) right away instead of waiting for a real event',
+					},
+				],
 			},
 		],
 	};
@@ -222,7 +238,7 @@ export class LcrsTrigger implements INodeType {
 					threshold,
 				};
 				data[slot] = subscription;
-				if (slot === 'test' && this.getNodeParameter('useSampleEvent', false) === true) {
+				if (slot === 'test' && useSampleEvent.call(this)) {
 					const test = await lcrsRawRequest.call(this, 'POST', `/webhooks/${encodeURIComponent(subscription.webhookId)}/test-events`);
 					if (test.statusCode >= 400) {
 						throw apiError(this.getNode(), test.statusCode, test.body, test.headers);
@@ -262,7 +278,7 @@ export class LcrsTrigger implements INodeType {
 		if (acceptsEvent(event, expected)) {
 			return { workflowData: [[{ json: flattenEvent(event) }]] };
 		}
-		if (slot === 'test' && IGNORED_EVENT_TYPES.includes(String(event?.type)) && this.getNodeParameter('useSampleEvent', false) === true) {
+		if (slot === 'test' && IGNORED_EVENT_TYPES.includes(String(event?.type)) && useSampleEvent.call(this)) {
 			const response = await lcrsRawRequest.call(this, 'GET', '/webhook-samples', { event: expected, per_page: 3 });
 			if (response.statusCode >= 400) {
 				throw apiError(this.getNode(), response.statusCode, response.body, response.headers);

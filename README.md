@@ -108,7 +108,7 @@ when the webhook was created); the trigger checks the signature and answers `401
 stale delivery. A test delivery sent from lcrs.fr (`webhook.test`) is accepted without starting the
 workflow.
 
-**Use Sample Event**: while listening for a test event in the editor, lcrs.fr sends a test delivery
+**Use Sample Event** (under **Options**): while listening for a test event in the editor, lcrs.fr sends a test delivery
 right away and the trigger returns sample events (your latest matching links, or a fictitious one,
 marked `sample`) instead of waiting for a real event.
 

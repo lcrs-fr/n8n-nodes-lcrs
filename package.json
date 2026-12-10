@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-lcrs",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"description": "n8n community nodes for lcrs.fr: create, find, update and delete short links with tags, UTM parameters and custom domains, read their stats and QR codes, and start workflows on link events.",
 	"license": "MIT",
 	"homepage": "https://lcrs.fr/integrations/n8n",

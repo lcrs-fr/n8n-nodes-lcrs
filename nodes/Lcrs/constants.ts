@@ -1,7 +1,7 @@
 // Constantes du connecteur n8n de lcrs.fr (015, research R2, R23).
 
 /** Version du paquet, reprise dans les en-têtes `Lcrs-Integration` et `User-Agent` (les tests la comparent à package.json). */
-export const PACKAGE_VERSION = '1.0.1';
+export const PACKAGE_VERSION = '1.0.2';
 
 /**
  * Adresse de l'API des paquets publiés. Elle est fixée à la construction : `scripts/set-api-base.mjs`
