@@ -39,6 +39,9 @@ In the lcrs.fr repository:
 4. Push the mirror and the version tag: `sh integrations/n8n/mirror.sh --tag`.
    The tag (`1.0.0`, without `v`) starts `publish.yml`, which runs lint and build and publishes the
    package with provenance.
+   If it stops with "Miroir injoignable" although the key is loaded, GitHub has probably moved to
+   new IP addresses and SSH refuses them without a terminal ("Host key verification failed"):
+   run it again with `GIT_SSH_COMMAND="ssh -o CheckHostIP=no"`.
 5. Check the published package:
 
    ```sh

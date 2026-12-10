@@ -13,6 +13,10 @@ on link and destination events. Short links can carry tags, UTM parameters and c
 Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in
 the n8n community nodes documentation and install `n8n-nodes-lcrs`.
 
+Until n8n verifies this package, a self-hosted n8n 3 only installs it with
+`N8N_UNVERIFIED_PACKAGES_ENABLED=true` in its environment (unverified packages are off by default
+since n8n 3).
+
 ## Credentials
 
 1. In lcrs.fr, create an API key in your workspace: **Integrations › n8n › Create a key for n8n**
