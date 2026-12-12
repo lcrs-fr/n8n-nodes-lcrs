@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Fix broken short links: find where the page moved, or use an archived copy\n\n### How it works\nlcrs.fr checks the destinations of your short links. When one stops responding, this workflow looks for the page's new address on the same site: it reads the site's sitemap and asks Claude to pick the page that matches the old one, using the old address and the page's title from the Internet Archive. Sites often move pages during a redesign without adding redirects. When nothing matches, it falls back to the latest healthy copy on the Wayback Machine.\n\nYou get one proposal by e-mail with two buttons, *Use this address* and *Leave unchanged*. Approve, and the short link redirects to the new address: printed QR codes, posts and e-mails that carry it keep working. Nothing changes without your click.\n\nClaude's answer is checked before you see it: the address must come from the sitemap and must answer HTTP 200. Before changing the link, the workflow reads it again and leaves it alone if someone fixed it in the meantime. Repaired links get the tag `repaired=moved` or `repaired=wayback`. With no proposal, or when the broken address belongs to a routing rule (country, language, device), you get an e-mail asking for a manual fix.\n\n### Setup\n1. Install the community node `n8n-nodes-lcrs` (1.0.2 or later, see https://github.com/lcrs-fr/n8n-nodes-lcrs#installation). Until n8n verifies it, a self-hosted n8n needs `N8N_UNVERIFIED_PACKAGES_ENABLED=true`.\n2. In lcrs.fr, create a key under Integrations › n8n and add it as an lcrs.fr API credential in **Destination Down**, **Read the link again** and **Point the link to the new address**.\n3. Add an Anthropic credential to **Claude**.\n4. Add an SMTP credential to the three e-mail nodes.\n5. In **Settings**, set who receives the proposals and the sender address.\n6. Publish the workflow. Triggers need an n8n instance reachable from the Internet over HTTPS; the trigger uses one webhook of your lcrs.fr plan.\n\n### Customization\nIn **Settings**: how long a proposal stays open (3 days; no answer means no change), the minimum confidence (70) and the number of pages sent to Claude (100). **Claude** uses Claude Opus 5.5 with adaptive thinking at low effort; one request per broken link, about 1,500 tokens (under one cent). To approve from Slack, Telegram, Gmail or Microsoft Teams, replace **Ask for approval** with that node's *Send and Wait for Response* operation.",
-        "height": 1180,
+        "content": "## Fix broken short links: find where the page moved, or use an archived copy\n\n### How it works\nlcrs.fr checks the destinations of your short links. When one stops responding, this workflow looks for the page's new address on the same site. It reads the site's sitemap and asks Claude which page matches the old one, using the old address and the page's title from the Internet Archive. When nothing matches, it falls back to the latest healthy copy on the Wayback Machine.\n\nYou get one proposal by e-mail, with *Use this address* and *Leave unchanged* buttons. Approve, and the short link redirects to the new address, so printed QR codes and posts keep working. Nothing changes without your click.\n\nClaude's answer must come from the sitemap, reach the minimum confidence and answer HTTP 200. The link is read again before the update and left alone if someone fixed it meanwhile. Repaired links get the tag `repaired=moved` or `repaired=wayback`. With no proposal, or for a routing rule's destination, you get an e-mail asking for a manual fix.\n\n### Setup\n1. Install the community node `n8n-nodes-lcrs` (1.0.2 or later).\n2. In lcrs.fr, create a key under Integrations › n8n and add it as an lcrs.fr API credential in the three lcrs.fr nodes.\n3. Add an Anthropic credential to **Claude** and an SMTP credential to the three e-mail nodes.\n4. In **Settings**, enter the recipient and sender addresses.\n5. Publish. The trigger needs n8n reachable over HTTPS and uses one webhook of your lcrs.fr plan.\n\n### Customization\nIn **Settings**: how long a proposal stays open (3 days), the minimum confidence (70) and the number of pages sent to Claude (100). To approve from Slack or Telegram, replace **Ask for approval** with that node's *Send and Wait for Response* operation.",
+        "height": 900,
         "width": 560
       },
       "id": "4e394d0a-5a60-5330-8d19-5eff7949a743",
@@ -19,7 +19,7 @@
     {
       "parameters": {
         "content": "## 1. Main destination or routing rule\nThe trigger fires when lcrs.fr confirms that a destination is down. Only the main destination of a link is repaired here; a routing rule's destination goes to the manual fix.",
-        "height": 380,
+        "height": 480,
         "width": 700,
         "color": 7
       },
@@ -29,7 +29,7 @@
       "typeVersion": 1,
       "position": [
         -300,
-        40
+        -60
       ]
     },
     {
@@ -50,7 +50,7 @@
     },
     {
       "parameters": {
-        "content": "## 3. Where it moved\nReads the site's sitemap (and up to 10 sitemaps of a sitemap index), keeps the pages of the same site that share the most words with the old page, and asks Claude to pick one. The answer must be in the list, reach the minimum confidence and answer HTTP 200.",
+        "content": "## 3. Where it moved\nReads the site's sitemap (up to 10 sub-sitemaps), keeps the pages that share the most words with the old page and asks Claude to pick one. The answer must be listed, reach the minimum confidence and answer HTTP 200.",
         "height": 600,
         "width": 1880,
         "color": 7
@@ -114,6 +114,22 @@
     },
     {
       "parameters": {
+        "content": "## Set the e-mail addresses\nEnter who receives the proposals and the sender address here. Both are empty: the e-mail nodes fail until you fill them in.",
+        "height": 330,
+        "width": 290,
+        "color": 3
+      },
+      "id": "611612b1-1c0d-5cf2-a75a-56fecfd80ad2",
+      "name": "Warning: e-mail addresses",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -130,
+        50
+      ]
+    },
+    {
+      "parameters": {
         "event": "destination.down"
       },
       "id": "ac49d8d9-5104-5689-b1ff-da1c66a9f651",
@@ -133,13 +149,13 @@
             {
               "id": "e4b6cfde-c94f-5be8-822a-533dfe3b6b3c",
               "name": "notify_email",
-              "value": "you@example.com",
+              "value": "",
               "type": "string"
             },
             {
               "id": "4e8c51a9-295b-5f0b-a04c-974a1b7764b4",
               "name": "from_email",
-              "value": "n8n@example.com",
+              "value": "",
               "type": "string"
             },
             {
